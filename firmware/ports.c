@@ -1031,6 +1031,81 @@ byte __not_in_flash_func(CMD_PWD)(byte step)
 	return STATUS_OK;
 }
 
+static const char *fatfs_type_str(BYTE fs_type)
+{
+    switch (fs_type) {
+        case FS_FAT12: return "FAT12";
+        case FS_FAT16: return "FAT16";
+        case FS_FAT32: return "FAT32";
+        case FS_EXFAT: return "EXFAT";
+        default:       return "UNKNN";
+    }
+}
+
+byte __not_in_flash_func(CMD_FREE)(byte step)
+{
+    if (step == 2) return TRS_HARD_BUSY;
+
+    if (step == 10) {
+
+    	DWORD fre_clust = 0, vsn = 0;
+        FATFS *fs = NULL;
+        char label[13] = {0};
+        char line[128];
+
+        FRESULT res = f_getfree("0:", &fre_clust, &fs);
+        if (res != FR_OK || fs == NULL) {
+            fhd_error2 = trans(res);
+            fhd_size2 = 0;
+            return STATUS_ERROR;
+        }
+
+        // uint32_t tot_sect = (fs->n_fatent - 2) * fs->csize;
+        uint32_t fre_sect = fre_clust * fs->csize;
+
+        // uint64_t tot_bytes = (uint64_t)tot_sect * 512ULL;
+        uint64_t fre_bytes = (uint64_t)fre_sect * 512ULL;
+
+        // uint32_t tot_mbytes = (uint32_t)(tot_bytes / (1024ULL * 1024ULL));
+        uint32_t fre_mbytes = (uint32_t)(fre_bytes / (1024ULL * 1024ULL));
+        uint32_t fre_grans  = (uint32_t)(fre_bytes / 1280ULL);
+
+    	printf("\r\nFREE()->%llu",fre_bytes);
+
+        if (f_getlabel("0:", label, &vsn) != FR_OK || label[0] == '\0') {
+            snprintf(label, sizeof(label), "NO LABEL");
+        }
+
+        const char *fs_type = fatfs_type_str(fs->fs_type);
+
+        int len = snprintf(
+            line,
+            sizeof(line),
+            "DRIVE :0 %s (%s) FREE %lu MB, %u GRANS\r",
+            label,
+            fs_type,
+            fre_mbytes,
+            (unsigned)fre_grans);
+
+        if (len < 0) {
+            fhd_size2 = 0;
+            return STATUS_ERROR;
+        }
+
+        size_t copy_len = (size_t)len;
+        if (copy_len >= sizeof(fhd_data2)) {
+            copy_len = sizeof(fhd_data2) - 1;
+        }
+
+        memcpy((void *)fhd_data2, line, copy_len);
+        fhd_data2[copy_len] = '\0';
+        fhd_size2 = (unsigned char)copy_len;
+        return STATUS_OKDATA;
+    }
+
+    return STATUS_OK;
+}
+
 // ====================================================================
 // ====================================================================
 // ====================================================================
@@ -1626,7 +1701,7 @@ byte __not_in_flash_func(CMD_FILE_FCB)(byte step) {
 
 const command_func_t __not_in_flash("frehd") command_table[MAX_COMMANDS] = {
 
-	// Standard FreHD Commands
+	// Standard FreHD Commands ( $00 - $0F )
 	[TRS_EXTRA_VERSION]		= CMD_VER,
 	[TRS_EXTRA_OPENFILE]	= CMD_OPEN,
 	[TRS_EXTRA_READFILE]	= CMD_READ,
@@ -1651,14 +1726,17 @@ const command_func_t __not_in_flash("frehd") command_table[MAX_COMMANDS] = {
 	[TRS_NEWER_MOVE]		= CMD_MOVE,
 	[TRS_NEWER_PWD]			= CMD_PWD,
 
-	// File Handling Commands ( $20 - $2F )
+	// File Handling Commands ( $20 - $27 )
 	[TRS_FILE_READ]			= CMD_FILE_READ,
 	[TRS_FILE_WRITE]		= CMD_FILE_WRITE,
 	[TRS_FILE_SOF]			= CMD_FILE_POSITION,
 	[TRS_FILE_POS]			= CMD_FILE_POSITION,
 	[TRS_FILE_BACK]			= CMD_FILE_POSITION,
 	[TRS_FILE_EOF]			= CMD_FILE_POSITION,
-	[TRS_FILE_FCB]			= CMD_FILE_FCB
+	[TRS_FILE_FCB]			= CMD_FILE_FCB,
+
+	// More Terminal Commands	($28 - $2F)
+	[TRS_NEWER_FREE]		= CMD_FREE
 
 };
 //-----------------------------------------------------------------------------

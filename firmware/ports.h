@@ -45,17 +45,14 @@
 #define STATUS_OK (TRS_HARD_READY | TRS_HARD_SEEKDONE )
 #define STATUS_OKDATA (TRS_HARD_READY | TRS_HARD_SEEKDONE | TRS_HARD_DRQ)
 
-// Fre HD Commands
+// Original Fre HD Commands	($00 - $0F)
 #define TRS_EXTRA_VERSION		0x00
-#define TRS_EXTRA_GETTIME		0x01
-#define TRS_EXTRA_SETTIME		0x02
+//#define TRS_EXTRA_GETTIME		0x01
+//#define TRS_EXTRA_SETTIME		0x02
 #define TRS_EXTRA_OPENFILE		0x03
 #define TRS_EXTRA_READFILE		0x04
 #define TRS_EXTRA_WRITEFILE		0x05
 #define TRS_EXTRA_CLOSEFILE		0x06
-#define TRS_EXTRA_BOOTLOADER	0x07
-// #define TRS_EXTRA_OPENDIR		0x08
-// #define TRS_EXTRA_READDIR		0x09
 //
 // NEWER Commands (Post FreHD)
 //
@@ -76,9 +73,8 @@
 #define TRS_NEWER_RENAME		0x1D
 #define TRS_NEWER_PWD		    0x1E
 #define TRS_NEWER_MOVE			0x1F
-
 //
-// File Commands API
+// File Commands API		($20 - $27)
 #define TRS_FILE_READ		    0x20
 #define TRS_FILE_WRITE		    0x21
 #define TRS_FILE_SOF		    0x22
@@ -87,7 +83,10 @@
 #define TRS_FILE_EOF		    0x25
 #define TRS_FILE_FCB			0x26
 //
-#define MAX_COMMANDS            0x27
+// More Terminal Commands	($28 - $2F)
+#define TRS_NEWER_FREE			0x28
+//
+#define MAX_COMMANDS            0x29
 
 //			Bit 7: Drive Busy
 //			Bit 6: Drive Ready
